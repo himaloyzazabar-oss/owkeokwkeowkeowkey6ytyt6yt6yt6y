@@ -51,3 +51,29 @@ Set `AUTO_UPLOAD_TO_YOUTUBE` to `false` or remove it to disable scheduled upload
 - GitHub-hosted runners have finite runtime and disk space. Long videos may exceed them.
 - Review generated clips before publishing. Automated highlight selection can make mistakes.
 - Never paste GitHub tokens, cookies, or OAuth credentials into chat or commit them to the repository.
+
+## Generate YouTube upload credentials locally
+
+The repository includes `setup_youtube_oauth.py`. It uses Google's official OAuth sign-in flow and saves an authorized-user JSON compatible with the `Credentials.from_authorized_user_info` call in `clipper.py`.
+
+1. In Google Cloud Console, enable **YouTube Data API v3** and create an OAuth Client ID with application type **Desktop app**.
+2. Download the OAuth client JSON to your computer, place it in the repository folder, and name it `client_secret.json`.
+3. Install the helper libraries locally:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install google-auth-oauthlib google-auth
+   ```
+4. Run:
+   ```bash
+   python setup_youtube_oauth.py
+   ```
+   If your downloaded JSON has another name, pass it with `--client-secrets /path/to/file.json`.
+5. A browser opens Google's real sign-in page. Choose the Google account that owns your YouTube channel and approve the YouTube upload permission.
+6. The script creates `youtube_token.json` locally. Copy the complete contents of that file into GitHub → repository **Settings → Secrets and variables → Actions → New repository secret**, named `YOUTUBE_TOKEN_JSON`.
+
+The script does not upload your credentials anywhere. The downloaded client JSON and generated token JSON are excluded by `.gitignore`. Never commit either file or share their contents in chat.
+
+**Important:** Google OAuth apps left in External / Testing mode can issue refresh tokens that expire after seven days for these scopes. Review Google's publishing-status and verification requirements before relying on unattended scheduled uploads.
+
+Uploads also need to be enabled in the dashboard or with the scheduled-upload repository variable. Keep visibility private while testing.
