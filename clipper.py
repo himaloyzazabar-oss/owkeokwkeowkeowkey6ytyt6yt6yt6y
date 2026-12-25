@@ -7,6 +7,9 @@ import yt_dlp
 from faster_whisper import WhisperModel
 from google import genai
 from google.genai import types
+from google.oauth2.credentials import Credentials
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaFileUpload
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "clips"
@@ -137,6 +140,61 @@ Transcript:
             break
     return chosen
 
+def make_metadata(moment, transcript, source_title):
+    """Generate YouTube-ready title, description, and tags for one clip."""
+    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY", "").strip())
+    prompt = f"""Create YouTube Shorts metadata for this Minecraft Unstable SMP highlight.
+Return ONLY JSON with keys: title (max 90 characters, compelling but accurate),
+description (2-4 concise sentences, include #Shorts and relevant hashtags),
+tags (array of 8-15 short search tags).
+Do not invent events or claim anything not supported by the transcript.
+Source video title: {source_title}
+Moment title: {moment.get('title', '')}
+Transcript excerpt:
+{transcript[:12000]}"""
+    response = client.models.generate_content(
+        model="gemini-2.5-flash", contents=prompt,
+        config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.4))
+    data = json.loads(response.text or "{}")
+    title = re.sub(r"[\\r\\n]+", " ", str(data.get("title") or moment.get("title") or "Minecraft Unstable SMP #Shorts")).strip()[:100]
+    description = str(data.get("description") or "#Shorts #Minecraft #UnstableSMP").strip()[:4900]
+    tags = [str(t).strip()[:30] for t in data.get("tags", []) if str(t).strip()][:15]
+    return {"title": title, "description": description, "tags": tags, "categoryId": "20"}
+
+
+def upload_to_youtube(video_path, metadata):
+    """Upload privately using a pre-authorized OAuth refresh-token JSON secret."""
+    raw = os.getenv("YOUTUBE_TOKEN_JSON", "").strip()
+    if not raw:
+        log.info("YOUTUBE_TOKEN_JSON not configured; keeping clip as a GitHub Release asset")
+        return None
+    info = json.loads(raw)
+    scopes = info.get("scopes") or ["https://www.googleapis.com/auth/youtube.upload"]
+    credentials = Credentials.from_authorized_user_info(info, scopes=scopes)
+    youtube = build("youtube", "v3", credentials=credentials, cache_discovery=False)
+    body = {
+        "snippet": {
+            "title": metadata["title"],
+            "description": metadata["description"],
+            "tags": metadata.get("tags", []),
+            "categoryId": metadata.get("categoryId", "20")
+        },
+        "status": {
+            "privacyStatus": os.getenv("YOUTUBE_PRIVACY_STATUS", "private"),
+            "selfDeclaredMadeForKids": False
+        }
+    }
+    request = youtube.videos().insert(
+        part="snippet,status", body=body,
+        media_body=MediaFileUpload(str(video_path), chunksize=-1, resumable=True))
+    response = None
+    while response is None:
+        _, response = request.next_chunk()
+    video_id = response.get("id")
+    log.info("Uploaded YouTube video: https://www.youtube.com/watch?v=%s", video_id)
+    return video_id
+
+
 def stamp(t):
     ms = max(0, int(t * 1000))
     h, ms = divmod(ms, 3600000)
@@ -193,7 +251,15 @@ def main():
             moments = pick(transcript, duration(video))
             for n, moment in enumerate(moments, 1):
                 slug = re.sub(r"[^a-z0-9]+", "-", moment["title"].lower()).strip("-")[:35] or "highlight"
-                render(video, words, moment, f"{item['id'][:18]}-{n}-{slug}")
+                clip_name = f"{item['id'][:18]}-{n}-{slug}"
+                render(video, words, moment, clip_name)
+                metadata = make_metadata(moment, transcript, item.get("title", "Unstable SMP Minecraft"))
+                metadata_path = OUT / (clip_name + ".json")
+                metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                uploaded_id = upload_to_youtube(OUT / (clip_name + ".mp4"), metadata)
+                if uploaded_id:
+                    metadata["youtube_url"] = f"https://www.youtube.com/watch?v={uploaded_id}"
+                    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
             if not item["id"].startswith("manual-"):
                 seen.add(item["id"])
             # Release assets are uploaded by the workflow; avoid runner disk exhaustion.
