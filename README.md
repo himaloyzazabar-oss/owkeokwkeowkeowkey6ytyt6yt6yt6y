@@ -5,7 +5,7 @@ A GitHub Actions-powered tool that finds highlight moments in Unstable SMP Minec
 ## Setup
 1. In **Settings → Secrets and variables → Actions**, add:
    - `GEMINI_API_KEY`: Google AI Studio API key.
-   - `UNSTABLE_CHANNEL_IDS`: comma-separated YouTube channel IDs (usually start with UC). Used by hourly automatic discovery.
+   - `UNSTABLE_CHANNEL_IDS`: optional comma-separated extra YouTube channel IDs (usually start with UC). The four official creators are already configured: ParrotX2, FlameFrags, and Wemmbu use their channel IDs; SpokeIsHere is resolved from `@Spokeishere` at runtime.
    - `YOUTUBE_COOKIES`: optional Netscape cookies file content for videos that require authentication. Treat as a password.
 2. In **Settings → Pages**, select **Deploy from a branch**, branch `main`, folder `/docs`, then Save.
 3. Open **Actions → Unstable SMP AI Clipper → Run workflow**. Optionally enter a public YouTube URL to process one video manually.
@@ -16,6 +16,9 @@ Once Pages is enabled:
 https://himaloyzazabar-oss.github.io/owkeokwkeowkeowkey6ytyt6yt6yt6y/
 
 The dashboard lists releases. To dispatch a workflow from the dashboard, use a fine-grained GitHub token restricted to this repository with **Actions: Read and write** and **Contents: Read**. The token is stored only in that browser's local storage. Never paste tokens into chat or commit them.
+
+## Official creator channels
+The hourly watcher checks the public RSS feeds for ParrotX2 (`UCPLMPHT-d8GZOqL_AHJFdQQ`), FlameFrags (`UCvYPobTo42NM36X7VC4dLhA`), and Wemmbu (`UCkzzNLnuM-VsATWC53ehwOQ`). SpokeIsHere is resolved from the official `@Spokeishere` handle at runtime because its channel ID was not confidently verified when configured. It only auto-processes recent uploads with “Unstable” in the title; use the manual video URL input for a specific video.
 
 ## How it works
 - Hourly workflow checks channel RSS feeds for new uploads whose title contains “Unstable”.
