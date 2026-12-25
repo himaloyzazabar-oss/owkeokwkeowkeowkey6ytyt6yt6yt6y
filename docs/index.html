@@ -1,41 +1,54 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Unstable SMP | AI Clipper</title>
+<title>Unstable SMP | AI Clipper Dashboard</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#090d18;color:#eef2ff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#182b4d 0,transparent 38%),#090d18}
-main{max-width:960px;margin:0 auto;padding:48px 22px}h1{font-size:clamp(2rem,6vw,4rem);margin:8px 0}p{color:#aab7d0;line-height:1.6}
-.tag{color:#a7f3d0;text-transform:uppercase;letter-spacing:.15em;font-size:.75rem;font-weight:800}
-.panel{background:#111a2b;border:1px solid #263754;border-radius:18px;padding:22px;margin:22px 0}
-input,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #344968;background:#0b1322;color:#fff}
-input{width:100%;margin:8px 0 14px}button{background:#a3e635;color:#17220a;font-weight:800;border:0;cursor:pointer}button.secondary{background:#263754;color:#fff}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:0 0 auto}.clip{padding:16px 0;border-top:1px solid #263754}.clip a{color:#bef264}.muted{font-size:.86rem;color:#8292ad}
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#080d18;color:#eef2ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#1a3156 0,transparent 38%),#080d18}
+main{max-width:1080px;margin:0 auto;padding:38px 22px 64px}h1{font-size:clamp(2.3rem,7vw,4.7rem);line-height:.98;letter-spacing:-.055em;margin:12px 0}
+h2{margin:0 0 8px;font-size:1.25rem}p{color:#aab7d0;line-height:1.6}.eyebrow{color:#bef264;text-transform:uppercase;letter-spacing:.16em;font-size:.72rem;font-weight:800}
+.hero{padding:30px 0 18px}.hero p{max-width:650px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.panel{background:linear-gradient(145deg,#121e32,#0e1727);border:1px solid #293b58;border-radius:18px;padding:22px;margin:16px 0}
+label{display:block;color:#dce6f7;font-size:.9rem;font-weight:650;margin:14px 0 7px}
+input,select,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #344968;background:#091321;color:#fff;width:100%}
+button{background:#bef264;color:#17220a;font-weight:850;border:0;cursor:pointer}button.secondary{background:#263754;color:#fff}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.muted{font-size:.84rem;color:#8394af}.clip{padding:15px 0;border-top:1px solid #263754}.clip a{color:#bef264;text-decoration:none}.clip a:hover{text-decoration:underline}
+.pill{display:inline-block;border:1px solid #36506f;border-radius:999px;padding:5px 9px;color:#c5d2e7;font-size:.75rem}
+.switch{display:flex;gap:10px;align-items:center;margin:14px 0}.switch input{width:20px;height:20px;accent-color:#bef264}
+@media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:26px 16px 48px}}
 </style></head><body><main>
-<div class="tag">Minecraft highlights · automated editing</div>
-<h1>Unstable SMP<br>AI Clipper</h1>
-<p>Turn long gameplay videos into vertical highlight clips with AI-selected moments, subtitles, and a cinematic 9:16 layout.</p>
-<section class="panel"><h2>Run a clip</h2>
-<p>Enter a public YouTube video URL for one-time processing. Leave it blank to let the hourly channel watcher do its work.</p>
-<label for="video">Video URL (optional)</label><input id="video" placeholder="https://www.youtube.com/watch?v=…">
-<label for="token">GitHub fine-grained token (stored only in this browser)</label><input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
-<div class="row"><button id="run">Run workflow</button><button class="secondary" id="save">Save token here</button></div>
-<p id="status" class="muted">Token permission: Actions read/write; Contents read. Restrict it to this repository.</p>
+<header class="hero"><div class="eyebrow">Unstable Universe · Minecraft highlights</div><h1>AI Clipper<br>Control Room</h1>
+<p>Find the best moments, turn them into vertical Shorts, generate upload-ready metadata, and optionally send them straight to YouTube.</p>
+<div class="row" style="max-width:520px"><span class="pill">Hourly channel scan</span><span class="pill">9:16 video + captions</span><span class="pill">Gemini metadata</span></div></header>
+<div class="grid">
+<section class="panel"><div class="eyebrow">01 · Generate</div><h2>Clip settings</h2><p>Choose how many highlights to create from each source video.</p>
+<label for="shorts">Shorts per video</label><select id="shorts"><option value="1">1 Short</option><option value="2">2 Shorts</option><option value="3" selected>3 Shorts</option><option value="4">4 Shorts</option><option value="5">5 Shorts</option></select>
+<label for="video">Specific YouTube video URL <span class="muted">(optional)</span></label><input id="video" placeholder="https://www.youtube.com/watch?v=…">
 </section>
-<section class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2>Latest clips</h2><button class="secondary" id="refresh">Refresh</button></div><div id="releases" class="muted">Loading releases…</div></section>
-<p class="muted">Only process videos you own or have permission to edit. Always review AI-generated clips before publishing.</p>
+<section class="panel"><div class="eyebrow">02 · Publish</div><h2>YouTube automation</h2><p>Turn this on after adding your Google OAuth JSON as the <b>YOUTUBE_TOKEN_JSON</b> GitHub secret.</p>
+<label class="switch"><input type="checkbox" id="upload"><span>Automatically upload generated Shorts to YouTube</span></label>
+<label for="privacy">Upload visibility</label><select id="privacy"><option value="private" selected>Private — review first</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select>
+<p class="muted">The dashboard never asks for your Google password or OAuth JSON. Uploads are skipped if the secret is missing.</p>
+</section></div>
+<section class="panel"><div class="eyebrow">03 · Launch</div><h2>Run the clipper</h2><p>Use a fine-grained GitHub token restricted to this repository with Actions read/write permission. It is held in this browser session only.</p>
+<label for="token">GitHub access token</label><input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+<div class="row"><button id="run">Start clip generation</button><button class="secondary" id="save">Save token for this session</button></div>
+<p id="status" class="muted">Workflow runs can also start automatically from the hourly schedule.</p>
+</section>
+<section class="panel"><div class="row" style="justify-content:space-between;align-items:center"><div><div class="eyebrow">04 · Your output</div><h2>Latest generated Shorts</h2></div><button class="secondary" id="refresh" style="max-width:130px">Refresh</button></div><div id="releases" class="muted">Loading releases…</div></section>
+<p class="muted">Only process videos you own or have permission to edit. Review every AI-generated clip, title, and description before publishing.</p>
 </main><script>
 const owner="himaloyzazabar-oss",repo="owkeokwkeowkeowkey6ytyt6yt6yt6y",api="https://api.github.com";
 const token=document.querySelector("#token"),status=document.querySelector("#status");
-token.value=localStorage.getItem("unstable_clip_token")||"";
-document.querySelector("#save").onclick=()=>{localStorage.setItem("unstable_clip_token",token.value.trim());status.textContent="Token saved in this browser.";};
+token.value=sessionStorage.getItem("unstable_clip_token")||"";
+document.querySelector("#save").onclick=()=>{sessionStorage.setItem("unstable_clip_token",token.value.trim());status.textContent="Token saved for this browser session.";};
 document.querySelector("#run").onclick=async()=>{
- const t=token.value.trim(); if(!t){status.textContent="Add a fine-grained token first.";return;}
- status.textContent="Dispatching workflow…";
- try{const res=await fetch(api+"/repos/"+owner+"/"+repo+"/actions/workflows/clipper.yml/dispatches",{method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},body:JSON.stringify({ref:"main",inputs:{video_url:document.querySelector("#video").value.trim()}})});
- if(!res.ok)throw new Error("GitHub returned "+res.status+" — check token permissions and workflow access.");
- status.textContent="Workflow dispatched. Check the GitHub Actions tab for progress."; }catch(e){status.textContent=e.message;}
+ const t=token.value.trim();if(!t){status.textContent="Add a fine-grained GitHub token first.";return;}
+ status.textContent="Starting workflow…";
+ try{const res=await fetch(api+"/repos/"+owner+"/"+repo+"/actions/workflows/clipper.yml/dispatches",{method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},body:JSON.stringify({ref:"main",inputs:{video_url:document.querySelector("#video").value.trim(),shorts_count:document.querySelector("#shorts").value,upload_to_youtube:String(document.querySelector("#upload").checked),privacy_status:document.querySelector("#privacy").value}})});
+ if(!res.ok)throw new Error("GitHub returned "+res.status+". Check token permissions and workflow access.");
+ status.textContent="Workflow started. Open the Actions tab to follow progress."; }catch(e){status.textContent=e.message;}
 };
-async function load(){const box=document.querySelector("#releases");try{const r=await fetch(api+"/repos/"+owner+"/"+repo+"/releases?per_page=12");if(!r.ok)throw Error("Could not load releases.");const data=await r.json();if(!data.length){box.textContent="No clips yet. Run the workflow to generate the first batch.";return;}box.innerHTML=data.map(rel=>'<article class="clip"><strong>'+escapeHtml(rel.name||rel.tag_name)+'</strong><p class="muted">'+new Date(rel.published_at||rel.created_at).toLocaleString()+'</p>'+rel.assets.map(a=>'<p>🎬 <a href="'+a.browser_download_url+'" target="_blank" rel="noopener">'+escapeHtml(a.name)+'</a> · '+(a.size/1048576).toFixed(1)+' MB</p>').join("")+'</article>').join("");}catch(e){box.textContent=e.message;}}
+async function load(){const box=document.querySelector("#releases");try{const r=await fetch(api+"/repos/"+owner+"/"+repo+"/releases?per_page=12");if(!r.ok)throw Error("Could not load releases.");const data=await r.json();if(!data.length){box.textContent="No clips yet. Start your first workflow run.";return;}box.innerHTML=data.map(rel=>'<article class="clip"><strong>'+escapeHtml(rel.name||rel.tag_name)+'</strong><p class="muted">'+new Date(rel.published_at||rel.created_at).toLocaleString()+'</p>'+rel.assets.map(a=>'<p>🎬 <a href="'+a.browser_download_url+'" target="_blank" rel="noopener">'+escapeHtml(a.name)+'</a> · '+(a.size/1048576).toFixed(1)+' MB</p>').join("")+'</article>').join("");}catch(e){box.textContent=e.message;}}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 document.querySelector("#refresh").onclick=load;load();
 </script></body></html>
