@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+cookies.txt
+.env
+.venv/
+clips/*.mp4
+clips/*.srt
+!clips/.gitkeep
