@@ -255,11 +255,11 @@ def main():
                 render(video, words, moment, clip_name)
                 metadata = make_metadata(moment, transcript, item.get("title", "Unstable SMP Minecraft"))
                 metadata_path = OUT / (clip_name + ".json")
-                metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 uploaded_id = upload_to_youtube(OUT / (clip_name + ".mp4"), metadata)
                 if uploaded_id:
                     metadata["youtube_url"] = f"https://www.youtube.com/watch?v={uploaded_id}"
-                    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             if not item["id"].startswith("manual-"):
                 seen.add(item["id"])
             # Release assets are uploaded by the workflow; avoid runner disk exhaustion.
