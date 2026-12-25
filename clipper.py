@@ -106,12 +106,12 @@ def transcribe(video):
                 words.append({"start": float(w.start), "end": float(w.end), "text": token})
     return words, "\n".join(transcript)
 
-def pick(transcript, length):
+def pick(transcript, length, max_shorts=5):
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         raise RuntimeError("Add GEMINI_API_KEY in repository Actions secrets")
     client = genai.Client(api_key=key)
-    prompt = f"""Select 3-5 distinct exciting Minecraft SMP Shorts moments (PvP, clutch,
+    prompt = f"""Select up to {max_shorts} distinct exciting Minecraft SMP Shorts moments (PvP, clutch,
 trap, betrayal, surprise, funny). Each must be 30-58 seconds and within the video.
 Use transcript timestamps and include lead-in/payoff. Return only JSON array:
 [{{"start":12.3,"end":48.2,"title":"Short title"}}]
@@ -136,7 +136,7 @@ Transcript:
     for m in valid:
         if all(m["end"] <= old["start"] or m["start"] >= old["end"] for old in chosen):
             chosen.append(m)
-        if len(chosen) >= 5:
+        if len(chosen) >= max(1, min(5, int(max_shorts))):
             break
     return chosen
 
@@ -164,9 +164,12 @@ Transcript excerpt:
 
 def upload_to_youtube(video_path, metadata):
     """Upload privately using a pre-authorized OAuth refresh-token JSON secret."""
+    if os.getenv("YOUTUBE_UPLOAD_ENABLED", "false").strip().lower() != "true":
+        log.info("YouTube upload disabled for this run; keeping clip as a GitHub Release asset")
+        return None
     raw = os.getenv("YOUTUBE_TOKEN_JSON", "").strip()
     if not raw:
-        log.info("YOUTUBE_TOKEN_JSON not configured; keeping clip as a GitHub Release asset")
+        log.warning("YouTube upload was requested but YOUTUBE_TOKEN_JSON is not configured; keeping clip as a GitHub Release asset")
         return None
     info = json.loads(raw)
     scopes = info.get("scopes") or ["https://www.googleapis.com/auth/youtube.upload"]
@@ -248,7 +251,8 @@ def main():
             work = ROOT / "work" / item["id"]
             video = download(item["url"], work)
             words, transcript = transcribe(video)
-            moments = pick(transcript, duration(video))
+            max_shorts = max(1, min(5, int(os.getenv("MAX_SHORTS", "3"))))
+            moments = pick(transcript, duration(video), max_shorts)
             for n, moment in enumerate(moments, 1):
                 slug = re.sub(r"[^a-z0-9]+", "-", moment["title"].lower()).strip("-")[:35] or "highlight"
                 clip_name = f"{item['id'][:18]}-{n}-{slug}"
