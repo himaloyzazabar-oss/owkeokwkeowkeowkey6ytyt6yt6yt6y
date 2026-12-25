@@ -156,7 +156,7 @@ Transcript excerpt:
         model="gemini-2.5-flash", contents=prompt,
         config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.4))
     data = json.loads(response.text or "{}")
-    title = re.sub(r"[\\r\\n]+", " ", str(data.get("title") or moment.get("title") or "Minecraft Unstable SMP #Shorts")).strip()[:100]
+    title = re.sub(r"[\r\n]+", " ", str(data.get("title") or moment.get("title") or "Minecraft Unstable SMP #Shorts")).strip()[:100]
     description = str(data.get("description") or "#Shorts #Minecraft #UnstableSMP").strip()[:4900]
     tags = [str(t).strip()[:30] for t in data.get("tags", []) if str(t).strip()][:15]
     return {"title": title, "description": description, "tags": tags, "categoryId": "20"}
