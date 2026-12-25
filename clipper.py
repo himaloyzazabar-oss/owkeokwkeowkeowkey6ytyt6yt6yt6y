@@ -3,6 +3,7 @@
 import json, logging, os, re, subprocess, sys
 from pathlib import Path
 import feedparser
+import yt_dlp
 from faster_whisper import WhisperModel
 from google import genai
 from google.genai import types
@@ -20,11 +21,41 @@ def cmd(args):
 def seen_ids():
     return set(json.loads(SEEN.read_text())) if SEEN.exists() else set()
 
+# Official Unstable SMP creator channels. Channel IDs are permanent; handles can change.
+KNOWN_CHANNEL_IDS = [
+    "UCPLMPHT-d8GZOqL_AHJFdQQ",  # ParrotX2
+    "UCvYPobTo42NM36X7VC4dLhA",  # FlameFrags
+    "UCkzzNLnuM-VsATWC53ehwOQ",  # Wemmbu
+]
+SPOKE_CHANNEL_URL = "https://www.youtube.com/@Spokeishere/videos"
+
+def resolve_channel_id(url):
+    """Resolve a public YouTube handle to its permanent UC channel ID."""
+    try:
+        opts = {"quiet": True, "no_warnings": True, "extract_flat": True, "skip_download": True}
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+        channel_id = info.get("channel_id") or info.get("id")
+        if channel_id and str(channel_id).startswith("UC"):
+            return str(channel_id)
+    except Exception as exc:
+        log.warning("Could not resolve creator channel %s: %s", url, exc)
+    return None
+
 def candidates(seen):
     manual = os.getenv("MANUAL_URL", "").strip()
     if manual:
         return [{"id": "manual-" + str(abs(hash(manual))), "title": "Manual video", "url": manual}]
-    ids = [x.strip() for x in os.getenv("UNSTABLE_CHANNEL_IDS", "").split(",") if x.strip()]
+
+    # Use the verified IDs by default, then resolve Spoke's official handle at runtime.
+    ids = list(KNOWN_CHANNEL_IDS)
+    spoke_id = resolve_channel_id(SPOKE_CHANNEL_URL)
+    if spoke_id:
+        ids.append(spoke_id)
+    # Optional extra channel IDs can be supplied through a repository secret.
+    ids.extend(x.strip() for x in os.getenv("UNSTABLE_CHANNEL_IDS", "").split(",") if x.strip())
+    ids = list(dict.fromkeys(ids))
+
     found = {}
     for channel in ids:
         feed = feedparser.parse("https://www.youtube.com/feeds/videos.xml?channel_id=" + channel)
