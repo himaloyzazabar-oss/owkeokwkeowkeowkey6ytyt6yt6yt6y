@@ -9,6 +9,31 @@ on:
         description: "Optional video URL to clip now"
         required: false
         type: string
+      shorts_count:
+        description: "Maximum Shorts to create per source video"
+        required: true
+        default: "3"
+        type: choice
+        options:
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+          - "5"
+      upload_to_youtube:
+        description: "Upload generated Shorts to YouTube (requires YOUTUBE_TOKEN_JSON secret)"
+        required: true
+        default: false
+        type: boolean
+      privacy_status:
+        description: "YouTube visibility when uploading"
+        required: true
+        default: "private"
+        type: choice
+        options:
+          - private
+          - unlisted
+          - public
 
 permissions:
   contents: write
@@ -43,8 +68,10 @@ jobs:
           UNSTABLE_CHANNEL_IDS: ${{ secrets.UNSTABLE_CHANNEL_IDS }}
           YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
-          YOUTUBE_PRIVACY_STATUS: private
-          MANUAL_URL: ${{ github.event.inputs.video_url }}
+          YOUTUBE_UPLOAD_ENABLED: ${{ (github.event_name == 'schedule' && vars.AUTO_UPLOAD_TO_YOUTUBE == 'true') || (github.event_name == 'workflow_dispatch' && inputs.upload_to_youtube) }}
+          YOUTUBE_PRIVACY_STATUS: ${{ github.event_name == 'schedule' && vars.YOUTUBE_PRIVACY_STATUS || inputs.privacy_status || 'private' }}
+          MAX_SHORTS: ${{ github.event_name == 'schedule' && vars.SHORTS_PER_VIDEO || inputs.shorts_count || '3' }}
+          MANUAL_URL: ${{ inputs.video_url }}
         run: python clipper.py
       - name: Commit seen video IDs
         run: |
