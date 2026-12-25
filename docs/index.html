@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unstable SMP | AI Clipper</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#090d18;color:#eef2ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#182b4d 0,transparent 38%),#090d18}
+main{max-width:960px;margin:0 auto;padding:48px 22px}h1{font-size:clamp(2rem,6vw,4rem);margin:8px 0}p{color:#aab7d0;line-height:1.6}
+.tag{color:#a7f3d0;text-transform:uppercase;letter-spacing:.15em;font-size:.75rem;font-weight:800}
+.panel{background:#111a2b;border:1px solid #263754;border-radius:18px;padding:22px;margin:22px 0}
+input,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #344968;background:#0b1322;color:#fff}
+input{width:100%;margin:8px 0 14px}button{background:#a3e635;color:#17220a;font-weight:800;border:0;cursor:pointer}button.secondary{background:#263754;color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:0 0 auto}.clip{padding:16px 0;border-top:1px solid #263754}.clip a{color:#bef264}.muted{font-size:.86rem;color:#8292ad}
+</style></head><body><main>
+<div class="tag">Minecraft highlights · automated editing</div>
+<h1>Unstable SMP<br>AI Clipper</h1>
+<p>Turn long gameplay videos into vertical highlight clips with AI-selected moments, subtitles, and a cinematic 9:16 layout.</p>
+<section class="panel"><h2>Run a clip</h2>
+<p>Enter a public YouTube video URL for one-time processing. Leave it blank to let the hourly channel watcher do its work.</p>
+<label for="video">Video URL (optional)</label><input id="video" placeholder="https://www.youtube.com/watch?v=…">
+<label for="token">GitHub fine-grained token (stored only in this browser)</label><input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+<div class="row"><button id="run">Run workflow</button><button class="secondary" id="save">Save token here</button></div>
+<p id="status" class="muted">Token permission: Actions read/write; Contents read. Restrict it to this repository.</p>
+</section>
+<section class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2>Latest clips</h2><button class="secondary" id="refresh">Refresh</button></div><div id="releases" class="muted">Loading releases…</div></section>
+<p class="muted">Only process videos you own or have permission to edit. Always review AI-generated clips before publishing.</p>
+</main><script>
+const owner="himaloyzazabar-oss",repo="owkeokwkeowkeowkey6ytyt6yt6yt6y",api="https://api.github.com";
+const token=document.querySelector("#token"),status=document.querySelector("#status");
+token.value=localStorage.getItem("unstable_clip_token")||"";
+document.querySelector("#save").onclick=()=>{localStorage.setItem("unstable_clip_token",token.value.trim());status.textContent="Token saved in this browser.";};
+document.querySelector("#run").onclick=async()=>{
+ const t=token.value.trim(); if(!t){status.textContent="Add a fine-grained token first.";return;}
+ status.textContent="Dispatching workflow…";
+ try{const res=await fetch(api+"/repos/"+owner+"/"+repo+"/actions/workflows/clipper.yml/dispatches",{method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},body:JSON.stringify({ref:"main",inputs:{video_url:document.querySelector("#video").value.trim()}})});
+ if(!res.ok)throw new Error("GitHub returned "+res.status+" — check token permissions and workflow access.");
+ status.textContent="Workflow dispatched. Check the GitHub Actions tab for progress."; }catch(e){status.textContent=e.message;}
+};
+async function load(){const box=document.querySelector("#releases");try{const r=await fetch(api+"/repos/"+owner+"/"+repo+"/releases?per_page=12");if(!r.ok)throw Error("Could not load releases.");const data=await r.json();if(!data.length){box.textContent="No clips yet. Run the workflow to generate the first batch.";return;}box.innerHTML=data.map(rel=>'<article class="clip"><strong>'+escapeHtml(rel.name||rel.tag_name)+'</strong><p class="muted">'+new Date(rel.published_at||rel.created_at).toLocaleString()+'</p>'+rel.assets.map(a=>'<p>🎬 <a href="'+a.browser_download_url+'" target="_blank" rel="noopener">'+escapeHtml(a.name)+'</a> · '+(a.size/1048576).toFixed(1)+' MB</p>').join("")+'</article>').join("");}catch(e){box.textContent=e.message;}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+document.querySelector("#refresh").onclick=load;load();
+</script></body></html>
